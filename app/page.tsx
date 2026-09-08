@@ -1,0 +1,53 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { BookOpen, Plus, ArrowUpRight, Check, Trash2, Target, ListTodo, GraduationCap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+type Subject = { id: string; name: string; color: string };
+type Task = { id: string; title: string; subject: string; date: string; done: boolean };
+type Data = { subjects: Subject[]; tasks: Task[]; goal: number };
+const KEY = 'caderno-estudos-v1';
+const colors = ['#335cff', '#b04b16', '#087e75', '#8750c4', '#be3563'];
+const initial: Data = { subjects: [{ id: 'javascript', name: 'JavaScript', color: colors[0] }], tasks: [], goal: 5 };
+function valid(value: unknown): value is Data {
+  if (!value || typeof value !== 'object') return false;
+  const d = value as Data;
+  return Number.isInteger(d.goal) && d.goal > 0 && d.goal <= 999 && Array.isArray(d.subjects) && d.subjects.every(s => typeof s.id === 'string' && typeof s.name === 'string' && /^#[0-9a-f]{6}$/i.test(s.color)) && Array.isArray(d.tasks) && d.tasks.every(t => typeof t.id === 'string' && typeof t.title === 'string' && typeof t.subject === 'string' && typeof t.date === 'string' && typeof t.done === 'boolean');
+}
+export default function Home() {
+ const [data, setData] = useState<Data>(initial);
+ const [ready, setReady] = useState(false);
+ const [notice, setNotice] = useState('');
+ const [subject, setSubject] = useState('all');
+ const [filter, setFilter] = useState('all');
+ const [title, setTitle] = useState('');
+ const [taskSubject, setTaskSubject] = useState('javascript');
+ const [date, setDate] = useState('');
+ const [newSubject, setNewSubject] = useState('');
+ const [showSubject, setShowSubject] = useState(false);
+ useEffect(() => { try { const raw = localStorage.getItem(KEY); if (raw) { const saved = JSON.parse(raw); if (!valid(saved)) throw Error(); setData(saved); setTaskSubject(saved.subjects[0]?.id || ''); } } catch { setNotice('Não foi possível carregar seus dados salvos. Verifique o armazenamento do navegador antes de continuar.'); } setReady(true); }, []);
+ function update(next: Data) { try { localStorage.setItem(KEY, JSON.stringify(next)); setNotice(''); } catch { setNotice('As alterações estão apenas nesta sessão: o navegador não permitiu salvar.'); } setData(next); }
+ useEffect(() => {
+  const context = (document as Document & { modelContext?: { registerTool: (tool: unknown, options: {signal: AbortSignal}) => unknown } }).modelContext;
+  if (!context?.registerTool || !ready) return;
+  const lifecycle = new AbortController();
+  try { Promise.resolve(context.registerTool({name:'read_study_plan',title:'Ler plano de estudos',description:'Retorna as matérias, tarefas e meta exibidas no organizador. Não modifica dados.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:true},execute(input:unknown){if(!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length)throw new Error('Informe um objeto vazio.');return JSON.parse(JSON.stringify(data));}},{signal:lifecycle.signal})).catch(()=>{}); } catch {}
+  return ()=>lifecycle.abort();
+ }, [data,ready]);
+ const done = data.tasks.filter(t => t.done).length;
+ const percent = Math.min(100, Math.round(done / data.goal * 100));
+ const tasks = data.tasks.filter(t => (subject === 'all' || t.subject === subject) && (filter === 'all' || (filter === 'done' ? t.done : !t.done))).sort((a,b) => Number(a.done)-Number(b.done) || (a.date || '9999').localeCompare(b.date || '9999'));
+ const now = new Date(); const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+ function addTask(e: React.FormEvent) { e.preventDefault(); if (!title.trim() || !taskSubject) return; update({...data,tasks:[...data.tasks,{id:crypto.randomUUID(),title:title.trim(),subject:taskSubject,date,done:false}]}); setTitle(''); setDate(''); }
+ function addSubject(e: React.FormEvent) { e.preventDefault(); const name = newSubject.trim(); if (!name) return; if(data.subjects.some(s=>s.name.toLocaleLowerCase()===name.toLocaleLowerCase())) {setNotice('Essa matéria já existe.');return;} const id=crypto.randomUUID(); update({...data,subjects:[...data.subjects,{id,name,color:colors[data.subjects.length%colors.length]}]}); setTaskSubject(id);setNewSubject('');setShowSubject(false); }
+ return <div className="shell">
+ <aside className="sidebar"><a href="/" className="brand"><span className="brand-icon"><BookOpen size={23}/></span>caderno<span className="brand-dot">.</span></a><p className="eyebrow">SEU ESPAÇO DE ESTUDO</p><button className={'nav-item '+(subject==='all'?'active':'')} onClick={()=>setSubject('all')}><ListTodo size={19}/> Visão geral <span>{data.tasks.length}</span></button><div className="subject-heading"><p className="eyebrow">MATÉRIAS</p><Button variant="ghost" size="icon" aria-label="Adicionar matéria" onClick={()=>setShowSubject(!showSubject)}><Plus/></Button></div>{data.subjects.map(s=><button key={s.id} className={'nav-item '+(subject===s.id?'active':'')} onClick={()=>setSubject(s.id)}><span className="dot" style={{background:s.color}}/>{s.name}<span>{data.tasks.filter(t=>t.subject===s.id&&!t.done).length}</span></button>)}{showSubject&&<form className="subject-form" onSubmit={addSubject}><label htmlFor="new-subject">Nome da matéria</label><Input id="new-subject" value={newSubject} onChange={e=>setNewSubject(e.target.value)} maxLength={50} required autoFocus placeholder="Ex.: Lógica de programação"/><Button type="submit" disabled={!ready}>Adicionar</Button></form>}<div className="sidebar-note"><GraduationCap size={25}/><strong>Um passo de cada vez.</strong><p>Seu próximo aprendizado começa com uma pequena tarefa.</p></div><p className="local-note">Salvo neste navegador.<br/>Seus estudos ficam neste dispositivo.</p></aside>
+ <main><header className="topline"><span>Meu organizador</span><span className="status"><span className="dot"/>{ready?'Espaço pessoal':'Carregando'}</span></header><div className="heading"><div><p className="eyebrow">PLANEJAR · PRATICAR · APRENDER</p><h1>{subject==='all'?'Hora de aprender.':data.subjects.find(s=>s.id===subject)?.name}</h1><p>Organize o próximo passo e acompanhe suas conquistas.</p></div><span className="heading-icon"><BookOpen size={34}/></span></div>
+ {notice&&<p role="alert" className="notice">{notice}</p>}
+ <section className="stats" aria-label="Resumo dos estudos"><div><span><ListTodo size={18}/>Para fazer</span><strong>{data.tasks.length-done}<small> tarefas</small></strong></div><div><span><Check size={18}/>Concluídas</span><strong>{done}<small> conquistas</small></strong></div><div><span><BookOpen size={18}/>Matérias</span><strong>{data.subjects.length}<small> em estudo</small></strong></div></section>
+ <div className="workspace"><section className="task-panel"><div className="section-title"><h2>Seu plano de estudos</h2><span>{tasks.length} {tasks.length===1?'tarefa':'tarefas'}</span></div><form className="task-form" onSubmit={addTask}><label htmlFor="task-title">O que você vai estudar?</label><Input id="task-title" placeholder="Ex.: Praticar funções em JavaScript" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={180}/><div className="form-row"><label>Matéria<select value={taskSubject} onChange={e=>setTaskSubject(e.target.value)} required>{data.subjects.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label htmlFor="task-date">Prazo <span className="optional">(opcional)</span><Input id="task-date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><Button type="submit" disabled={!ready || !title.trim()}><Plus size={17}/>Adicionar</Button></div></form><div className="filters" aria-label="Filtrar tarefas">{[['all','Todas'],['pending','Pendentes'],['done','Concluídas']].map(([value,label])=><button key={value} aria-pressed={filter===value} className={filter===value?'selected':''} onClick={()=>setFilter(value)}>{label}</button>)}</div><div className="task-list">{tasks.length?tasks.map(t=>{const s=data.subjects.find(s=>s.id===t.subject);return <article key={t.id} className={'task '+(t.done?'completed':'')}><input className="check" type="checkbox" checked={t.done} aria-label={'Marcar '+t.title+' como '+(t.done?'pendente':'concluída')} onChange={()=>update({...data,tasks:data.tasks.map(x=>x.id===t.id?{...x,done:!x.done}:x)})}/><div className="task-content"><h3>{t.title}</h3><div className="task-meta"><span style={{color:s?.color}}><span className="dot" style={{background:s?.color}}/>{s?.name || 'Sem matéria'}</span>{t.date&&<span className={!t.done&&t.date<today?'overdue':''}>{new Date(t.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}{!t.done&&t.date<today?' · Atrasada':''}</span>}</div></div><Button variant="ghost" size="icon" aria-label={'Excluir '+t.title} onClick={()=>{if(window.confirm('Excluir esta tarefa?'))update({...data,tasks:data.tasks.filter(x=>x.id!==t.id)});}}><Trash2 size={16}/></Button></article>}):<div className="empty"><span><ListTodo size={29}/></span><h3>{data.tasks.length?'Nenhuma tarefa neste filtro':'Seu plano começa aqui'}</h3><p>{data.tasks.length?'Escolha outro filtro para ver suas tarefas.':'Adicione uma tarefa acima. Pequenos passos também contam.'}</p></div>}</div></section>
+ <aside className="right-column"><section className="goal-card"><div className="section-title"><h2>Sua próxima meta</h2><Target size={21}/></div><p>Uma tarefa concluída, um passo adiante.</p><div className="goal-number">{done}<span> / {data.goal}</span></div><div className="progress" role="progressbar" aria-label="Progresso da meta" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{width:percent+'%'}}/></div><p className="goal-caption">{percent===100?'Meta alcançada. Você conseguiu!':`${Math.max(0,data.goal-done)} tarefas para alcançar sua meta`}</p><label htmlFor="goal">Meta de tarefas concluídas</label><Input key={data.goal} id="goal" type="number" min="1" max="999" defaultValue={data.goal} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=999)update({...data,goal:n});else e.target.value=String(data.goal);}}/></section><section className="tip"><ArrowUpRight size={23}/><p className="eyebrow">APRENDA FAZENDO</p><h3>Transforme teoria<br/>em prática.</h3><p>Depois de estudar um conceito, crie um pequeno exemplo sem copiar. É uma boa forma de descobrir o que ficou.</p></section></aside></div><footer>Seu ritmo. Seu progresso.</footer></main></div>;
+}
+
