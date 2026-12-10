@@ -2,6 +2,8 @@
 
 [Experimente o organizador](https://meu-caderno-de-estudos-jv.robertfc.chatgpt.site)
 
+![Print do organizador funcionando](docs/print.png)
+
 Organizador pessoal em português para cadastrar matérias, planejar tarefas com prazo, acompanhar conclusões e definir uma meta de tarefas.
 
 ## Executar
