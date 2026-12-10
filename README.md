@@ -26,9 +26,12 @@ Os dados são armazenados no localStorage do navegador, neste dispositivo. Não 
 
 ## Para estudar o código
 
-- `app/page.tsx`: componentes, estado, eventos, filtros e armazenamento.
-- `app/globals.css`: layout, cores e adaptação para celular.
-- `app/layout.tsx`: idioma e informações da página.
+- `app/page.tsx`: estado, eventos e composição da página.
+- `lib/data.ts`: tipos, validação dos dados salvos e regras de matérias, tarefas e meta (sem interface).
+- `components/Sidebar.tsx`: lateral com matérias e formulário de nova matéria.
+- `components/TaskPanel.tsx`: formulário, filtros e lista de tarefas.
+- `components/GoalPanel.tsx`: cartão de meta e dica de estudo.
+- `tests/data.test.ts`: testes das regras em `lib/data.ts` (`npm test`).
 
 O projeto usa JavaScript com tipagem TypeScript, React e Vinext. Os tipos documentam a estrutura de matérias e tarefas. Comece explorando as funções `addTask`, `addSubject` e `update`.
 
