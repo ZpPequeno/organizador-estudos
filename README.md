@@ -34,4 +34,4 @@ O projeto usa JavaScript com tipagem TypeScript, React e Vinext. Os tipos docume
 
 ## Limitações
 
-Dados locais em um único navegador. A meta é cumulativa, sem renovação semanal. O código inclui uma ferramenta de leitura para navegadores que suportem WebMCP; essa integração não foi verificada em um contexto compatível nesta sessão.
+Dados locais em um único navegador. A meta é cumulativa, sem renovação semanal.

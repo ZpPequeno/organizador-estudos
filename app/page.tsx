@@ -29,13 +29,6 @@ export default function Home() {
  const [showSubject, setShowSubject] = useState(false);
  useEffect(() => { try { const raw = localStorage.getItem(KEY); if (raw) { const saved = JSON.parse(raw); if (!valid(saved)) throw Error(); setData(saved); setTaskSubject(saved.subjects[0]?.id || ''); } } catch { setNotice('Não foi possível carregar seus dados salvos. Verifique o armazenamento do navegador antes de continuar.'); } setReady(true); }, []);
  function update(next: Data) { try { localStorage.setItem(KEY, JSON.stringify(next)); setNotice(''); } catch { setNotice('As alterações estão apenas nesta sessão: o navegador não permitiu salvar.'); } setData(next); }
- useEffect(() => {
-  const context = (document as Document & { modelContext?: { registerTool: (tool: unknown, options: {signal: AbortSignal}) => unknown } }).modelContext;
-  if (!context?.registerTool || !ready) return;
-  const lifecycle = new AbortController();
-  try { Promise.resolve(context.registerTool({name:'read_study_plan',title:'Ler plano de estudos',description:'Retorna as matérias, tarefas e meta exibidas no organizador. Não modifica dados.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:true},execute(input:unknown){if(!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length)throw new Error('Informe um objeto vazio.');return JSON.parse(JSON.stringify(data));}},{signal:lifecycle.signal})).catch(()=>{}); } catch {}
-  return ()=>lifecycle.abort();
- }, [data,ready]);
  const done = data.tasks.filter(t => t.done).length;
  const percent = Math.min(100, Math.round(done / data.goal * 100));
  const tasks = data.tasks.filter(t => (subject === 'all' || t.subject === subject) && (filter === 'all' || (filter === 'done' ? t.done : !t.done))).sort((a,b) => Number(a.done)-Number(b.done) || (a.date || '9999').localeCompare(b.date || '9999'));
